@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\SendPasswordResetLink;
 use App\Mail\ResetPasswordMail;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
@@ -12,8 +13,9 @@ test('password reset mail uses the configured origin despite an untrusted reques
 
     $user = User::factory()->create();
 
-    $this->post('http://untrusted.example/forgot-password', ['mail' => $user->mail])
-        ->assertSessionHas('success');
+    // Staff send links from whatever host they reached housekeeping on.
+    $this->get('http://untrusted.example/');
+    app(SendPasswordResetLink::class)->execute($user);
 
     Mail::assertQueued(ResetPasswordMail::class, function (ResetPasswordMail $mail): bool {
         $html = $mail->render();
@@ -26,7 +28,7 @@ test('password reset mail uses the configured origin despite an untrusted reques
 });
 
 test('a queued password reset renders after switching to headless without a selected theme', function () {
-    $queued = serialize(new ResetPasswordMail('queued-before-switch'));
+    $queued = serialize(new ResetPasswordMail('queued-before-switch', 'Pecola'));
     config(['atom.mode' => 'headless', 'atom.frontend_url' => 'https://frontend.example.com']);
     $mail = unserialize($queued);
     expect($mail->render())->toContain('https://frontend.example.com/reset-password/queued-before-switch');

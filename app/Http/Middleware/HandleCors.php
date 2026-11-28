@@ -14,7 +14,7 @@ final class HandleCors
     {
         $credentialed = $request->is(
             'api/v1', 'api/v1/*', 'sanctum/csrf-cookie', 'login', 'logout', 'register',
-            'two-factor-challenge', 'forgot-password', 'reset-password/*',
+            'two-factor-challenge', 'reset-password/*',
             'user/settings/two-factor-authentication', 'user/settings/two-factor-authentication/*',
             'user/confirm-password', 'user/confirmed-password-status', 'user/two-factor-*',
             'user/confirmed-two-factor-authentication',

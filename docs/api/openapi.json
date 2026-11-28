@@ -3597,69 +3597,6 @@
         }
       }
     },
-    "/forgot-password": {
-      "post": {
-        "operationId": "requestPasswordReset",
-        "summary": "requestPasswordReset",
-        "security": [],
-        "responses": {
-          "200": {
-            "description": "Success",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Request rejected. Inspect code when present; validation details are keyed by field.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthError"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "mail": {
-                    "type": "string"
-                  },
-                  "g-recaptcha-response": {
-                    "type": "string"
-                  },
-                  "cf-turnstile-response": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "mail"
-                ],
-                "additionalProperties": false
-              }
-            }
-          }
-        }
-      }
-    },
     "/reset-password/{token}": {
       "post": {
         "operationId": "resetPassword",

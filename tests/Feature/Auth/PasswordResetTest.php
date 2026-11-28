@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\SendPasswordResetLink;
 use App\Mail\ResetPasswordMail;
 use App\Models\PasswordResetToken;
 use App\Models\User;
@@ -7,7 +8,7 @@ use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 
-test('the full password reset flow works and tokens are single-use', function () {
+test('a reset link works once and only its hash is stored', function () {
     installHotel();
     Mail::fake();
 
@@ -16,16 +17,9 @@ test('the full password reset flow works and tokens are single-use', function ()
 
     $user = User::factory()->create();
 
-    // Request a reset link.
-    $this->post(route('forgot.password.post'), ['mail' => $user->mail])
-        ->assertSessionHas('success');
+    app(SendPasswordResetLink::class)->execute($user);
 
-    $token = null;
-    Mail::assertQueued(ResetPasswordMail::class, function (ResetPasswordMail $mail) use (&$token) {
-        $token = $mail->token;
-
-        return true;
-    });
+    $token = Mail::queued(ResetPasswordMail::class)->sole()->token;
 
     // The stored token is hashed - a database leak must not yield a usable link.
     expect(PasswordResetToken::whereKey($token)->exists())->toBeFalse()
@@ -52,7 +46,7 @@ test('the full password reset flow works and tokens are single-use', function ()
     $this->post(route('reset.password.post', $token), [
         'password' => 'An0therPass!',
         'password_confirmation' => 'An0therPass!',
-    ])->assertRedirect(route('forgot.password.get'));
+    ])->assertRedirect(route('welcome'))->assertSessionHasErrors('message');
 
     expect(Hash::check('N3wPassword!', $user->fresh()->password))->toBeTrue();
 });
@@ -69,19 +63,47 @@ test('an expired token is rejected and deleted', function () {
     ]);
 
     $this->get(route('reset.password.get', 'expired-token'))
-        ->assertRedirect(route('forgot.password.get'));
+        ->assertRedirect(route('welcome'))
+        ->assertSessionHasErrors('message');
 
     expect(PasswordResetToken::count())->toBe(0);
 });
 
-test('an unknown email gets the same response and no mail', function () {
+test('there is no public form to request a reset link', function () {
     installHotel();
     Mail::fake();
 
-    $this->post(route('forgot.password.post'), ['mail' => 'nobody@example.com'])
-        ->assertSessionHas('success');
+    $user = User::factory()->create();
+
+    $this->get('/forgot-password')->assertNotFound();
+    $this->post('/forgot-password', ['mail' => $user->mail])->assertNotFound();
+    $this->postJson('/forgot-password', ['mail' => $user->mail])->assertNotFound();
 
     Mail::assertNothingQueued();
 
     expect(PasswordResetToken::count())->toBe(0);
+});
+
+test('the reset mail names the hotel and the account, and has a plain-text part', function () {
+    installHotel();
+    setSetting('hotel_name', 'Hobba Hotel');
+    Mail::fake();
+
+    $user = User::factory()->create(['username' => 'Pecola']);
+
+    app(SendPasswordResetLink::class)->execute($user);
+
+    $mail = Mail::queued(ResetPasswordMail::class)->sole();
+    $link = '/reset-password/' . $mail->token;
+    $minutes = (string) config('habbo.password_reset_token_time');
+
+    $mail->assertHasSubject('Reset your Hobba Hotel password');
+
+    expect($mail->render())->toContain('Pecola', 'Hobba Hotel', $link, $minutes . ' minutes');
+
+    foreach (['Pecola', 'Hobba Hotel', $link, $minutes . ' minutes'] as $expected) {
+        $mail->assertSeeInText($expected);
+    }
+
+    $mail->assertDontSeeInText('<');
 });

@@ -30,10 +30,10 @@ use App\Http\Controllers\Shop\ShopController;
 use App\Http\Controllers\Shop\ShopVoucherController;
 use App\Http\Controllers\User\AccountSettingsController;
 use App\Http\Controllers\User\BannedController;
-use App\Http\Controllers\User\ForgotPasswordController;
 use App\Http\Controllers\User\MeController;
 use App\Http\Controllers\User\PasswordSettingsController;
 use App\Http\Controllers\User\ReferralController;
+use App\Http\Controllers\User\ResetPasswordController;
 use App\Http\Controllers\User\TwoFactorAuthenticationController;
 use App\Http\Controllers\User\UserReferralController;
 use Illuminate\Support\Facades\Route;
@@ -76,9 +76,8 @@ Route::middleware(['maintenance', 'check.ban', 'force.staff.2fa'])->group(functi
 
         Route::get('/register/{user:referral_code}', UserReferralController::class)->name('register.referral');
 
-        // Password
-        Route::get('forgot-password', ForgotPasswordController::class)->name('forgot.password.get');
-        Route::get('reset-password/{token}', [ForgotPasswordController::class, 'showResetPassword'])->middleware('throttle:6,1')->name('reset.password.get');
+        // Password reset links. Staff send them from housekeeping; there is no public form to request one.
+        Route::get('reset-password/{token}', [ResetPasswordController::class, 'showResetPassword'])->middleware('throttle:6,1')->name('reset.password.get');
     });
 
     // Can only be accessed if logged in

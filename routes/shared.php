@@ -2,7 +2,7 @@
 
 use App\Actions\Fortify\Controllers\TwoFactorAuthenticatedSessionController;
 use App\Http\Controllers\Shop\PaypalController;
-use App\Http\Controllers\User\ForgotPasswordController;
+use App\Http\Controllers\User\ResetPasswordController;
 use App\Http\Controllers\User\TwoFactorAuthenticationController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -11,8 +11,7 @@ use Laravel\Fortify\Http\Controllers\RegisteredUserController;
 
 Route::middleware(['guest', 'maintenance', 'check.ban'])->group(function () {
     Route::post('/register', [RegisteredUserController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
-    Route::post('/forgot-password', [ForgotPasswordController::class, 'submitForgetPassword'])->middleware(['throttle:6,1', 'throttle:password-reset-links'])->name('forgot.password.post');
-    Route::post('/reset-password/{token}', [ForgotPasswordController::class, 'submitResetPassword'])->middleware('throttle:6,1')->name('reset.password.post');
+    Route::post('/reset-password/{token}', [ResetPasswordController::class, 'submitResetPassword'])->middleware('throttle:6,1')->name('reset.password.post');
 });
 
 Route::middleware(['auth', 'maintenance', 'check.ban', 'throttle:two-factor-settings'])

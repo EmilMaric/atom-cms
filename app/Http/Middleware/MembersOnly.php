@@ -27,7 +27,6 @@ class MembersOnly
         'login.store',
         'two-factor.login',
         'two-factor.login.store',
-        'forgot.password.*',
         'reset.password.*',
         // The maintenance, ban and installation middleware send guests to these,
         // so blocking them would loop.

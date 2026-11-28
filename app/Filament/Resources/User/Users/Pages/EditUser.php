@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\User\Users\Pages;
 
 use App\Actions\SendCurrency;
+use App\Actions\SendPasswordResetLink;
 use App\Contracts\Rcon;
 use App\Emulator\Contracts\CurrencyRepository;
 use App\Emulator\Contracts\PlayerSettingsRepository;
@@ -11,6 +12,7 @@ use App\Emulator\Emulator;
 use App\Enums\CurrencyTypes;
 use App\Filament\Resources\User\Users\UserResource;
 use App\Models\User;
+use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\EditRecord;
@@ -38,10 +40,41 @@ class EditUser extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            $this->sendPasswordResetAction(),
             DeleteAction::make()
                 ->using(fn (User $record): bool => $this->deleteUser($record))
                 ->failureNotificationTitle(__('This user still owns rooms or groups, or has payment records, and cannot be deleted. Transfer or remove those first.')),
         ];
+    }
+
+    /**
+     * Players can't request a password reset themselves, so staff who may edit
+     * this user send the link from here. It goes to the address saved on the
+     * account, not to anything typed into the form.
+     */
+    private function sendPasswordResetAction(): Action
+    {
+        return Action::make('sendPasswordReset')
+            ->label(__('Send password reset email'))
+            ->icon('heroicon-o-envelope')
+            ->color('gray')
+            ->visible(fn (User $record): bool => filled($record->mail) && (auth()->user()?->can('update', $record) ?? false))
+            ->requiresConfirmation()
+            ->modalHeading(__('Send password reset email'))
+            ->modalDescription(fn (User $record): string => __('Email :username a link to choose a new password? It goes to :mail and works once, for :minutes minutes.', [
+                'username' => $record->username,
+                'mail' => $record->mail,
+                'minutes' => (int) config('habbo.password_reset_token_time'),
+            ]))
+            ->modalSubmitActionLabel(__('Send email'))
+            ->action(function (User $record, SendPasswordResetLink $sendPasswordResetLink): void {
+                $sendPasswordResetLink->execute($record);
+
+                Notification::make()
+                    ->success()
+                    ->title(__('Password reset email sent to :mail', ['mail' => $record->mail]))
+                    ->send();
+            });
     }
 
     /**

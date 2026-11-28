@@ -11,7 +11,6 @@ return [
         'banned.show' => '/banned',
         'maintenance.show' => '/maintenance',
         'settings.two-factor' => '/settings/two-factor',
-        'forgot.password.get' => '/forgot-password',
         'reset.password.get' => '/reset-password/{token}',
         'shop.index' => '/shop',
         'shop.paypal.index' => '/shop',
