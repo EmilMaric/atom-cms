@@ -33,10 +33,19 @@ test('guests can not tell which usernames exist', function () {
     $this->get('/home/NoSuchUser')->assertRedirect(route('login'));
 });
 
-test('guests can not use the api', function (string $path) {
+test('guests can look up a user for the login avatar preview', function () {
+    $user = User::factory()->create();
+
+    $this->get(route('welcome'))->assertSee('fetch(`/api/user/', false);
+
+    $this->getJson(route('api.fetch-user', $user->username))
+        ->assertOk()
+        ->assertJsonPath('data.look', $user->look);
+});
+
+test('guests can not use the rest of the api', function (string $path) {
     $this->getJson($path)->assertUnauthorized();
 })->with([
-    'user lookup' => '/api/user/NoSuchUser',
     'user search' => '/api/users/search?q=a',
     'online users' => '/api/online-users',
     'v1 users' => '/api/v1/users',

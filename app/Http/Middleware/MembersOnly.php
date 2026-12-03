@@ -12,7 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
  * page: every other page sends them to it and every API call answers 401.
  *
  * It runs before route model binding, so a guest can't tell from a 404 which
- * usernames exist.
+ * usernames exist. The one exception is the user lookup behind the login form's
+ * avatar preview, which answers guests (rate limited) by design.
  */
 class MembersOnly
 {
@@ -27,6 +28,8 @@ class MembersOnly
         'login.store',
         'two-factor.login',
         'two-factor.login.store',
+        // The login form shows the avatar of the username being typed.
+        'api.fetch-user',
         'reset.password.*',
         // The maintenance, ban and installation middleware send guests to these,
         // so blocking them would loop.
