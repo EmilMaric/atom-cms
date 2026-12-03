@@ -70,6 +70,7 @@
             </a>
         @endforeach
     </div>
+    @endunless
 
     <script>
         function debounce(func, wait) {
@@ -113,5 +114,4 @@
         usernameInput.addEventListener('keyup', updateAvatar);
 
     </script>
-    @endunless
 </x-app-layout>
