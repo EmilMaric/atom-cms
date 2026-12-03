@@ -11,6 +11,14 @@ beforeEach(function () {
 test('staff can upload a generated logo', function () {
     $staff = User::factory()->create(['rank' => 7]);
 
+    // The folder can already hold logos (a hotel commits its own), so the test only counts, and removes, the
+    // files it creates.
+    $directory = public_path('assets/images/generated-logos');
+    $logoFiles = fn (): array => File::isDirectory($directory)
+        ? array_map(fn ($file) => $file->getPathname(), File::files($directory))
+        : [];
+    $existingFiles = $logoFiles();
+
     $this->actingAs($staff)
         ->post(route('store.generated-logo'), [
             'logo' => UploadedFile::fake()->image('logo.png', 100, 40),
@@ -37,9 +45,13 @@ test('staff can upload a generated logo', function () {
         expect($replacementPath)->not->toBe($logoPath)
             ->and(file_exists($firstAbsolutePath))->toBeFalse()
             ->and(file_exists(public_path(ltrim((string) $replacementPath, '/'))))->toBeTrue()
-            ->and(File::files(public_path('assets/images/generated-logos')))->toHaveCount(1);
+            ->and(array_diff($logoFiles(), $existingFiles))->toHaveCount(1);
     } finally {
-        File::deleteDirectory(public_path('assets/images/generated-logos'));
+        File::delete(array_diff($logoFiles(), $existingFiles));
+
+        if ($existingFiles === []) {
+            File::deleteDirectory($directory);
+        }
     }
 });
 
